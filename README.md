@@ -67,6 +67,38 @@ const httpClient = (httpRequest: HttpRequest<unknown>): Promise<Response> => {
 };
 ```
 
+Multipart requests
+------------------
+`MultipartHttpRequest` builds a `multipart/form-data` body with a fluent API:
+
+```typescript
+const request = new MultipartHttpRequest<Promise<Response>>(
+  multipartHttpClient,
+  'http://localhost/api',
+  HttpMethod.POST,
+  '/upload',
+);
+
+request
+  .field('title', 'Report')
+  .field('count', 3)
+  .json('metadata', { author: 'A. M.', tags: ['a', 'b'] })
+  .file('document', pdfFile)
+  .files('attachments', [image1, image2]);
+
+const response = await request.execute();
+```
+
+- `field(name, value)` adds a text field. Numbers and booleans are stringified; `null` and `undefined` are ignored.
+- `fields(name, values)` adds multiple text fields sharing the same name.
+- `json(name, value)` stringifies the value and sends it as an `application/json` part, so there is no need to call `JSON.stringify` yourself.
+- `file(name, fileOrBlob, filename?)` adds a `File` or `Blob` part. A `File` name is used automatically; a `Blob` defaults to the `blob` filename unless one is provided.
+- `files(name, filesOrBlobs)` adds multiple `File`/`Blob` parts sharing the same name.
+
+The `Content-Type` header is managed automatically: do not set `multipart/form-data` manually, otherwise the boundary would be lost.
+
+> Since `3.0.0-beta.2`, the former `data()`, `file(file)` and `files(files)` methods have been replaced by the API above.
+
 Timeout
 -------
 By default, the request global timeout is 20 seconds (connect + wait + read). This can be configured using the request `options` method:
